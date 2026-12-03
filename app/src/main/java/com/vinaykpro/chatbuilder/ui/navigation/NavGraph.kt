@@ -394,7 +394,7 @@ fun AppNavHost(
             composable(
                 route = "stats/{chatId}",
                 arguments = listOf(
-                    navArgument("chatId") { type = NavType.IntType }
+                    navArgument("chatId") { type = NavType.IntType; defaultValue = 0 }
                 ),
                 enterTransition = {
                     slideInHorizontally(

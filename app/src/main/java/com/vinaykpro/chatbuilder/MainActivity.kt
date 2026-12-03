@@ -6,8 +6,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.Window
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +25,7 @@ import com.vinaykpro.chatbuilder.ui.navigation.AppNavHost
 import com.vinaykpro.chatbuilder.ui.screens.splash.SplashScreen
 import com.vinaykpro.chatbuilder.ui.theme.ChatBuilderTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private lateinit var themeViewModel: ThemeViewModel
     private val billingManager: BillingManager
         get() = (application as ChatBuilderApplication).billingManager

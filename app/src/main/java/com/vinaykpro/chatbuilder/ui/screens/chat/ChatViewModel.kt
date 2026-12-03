@@ -1456,6 +1456,8 @@ class ChatViewModel(application: Application, private val chatId: Int) :
             context.applicationContext,
             "ca-app-pub-2813592783630195/2766832314"
         )
+            // ca-app-pub-3940256099942544/2247696110 TEST_ID
+            // ca-app-pub-2813592783630195/2766832314 ORIGINAL
             .forNativeAd { ad ->
 
                 loadingAdKeys.remove(adKey)

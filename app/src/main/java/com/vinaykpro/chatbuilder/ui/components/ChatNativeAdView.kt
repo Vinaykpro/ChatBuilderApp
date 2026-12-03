@@ -27,80 +27,88 @@ fun ChatNativeAdView(
 ) {
     val context = LocalContext.current
 
-    val bgColor = if (isDark) 0xFF252525.toInt() else 0xFFF8F8F8.toInt()
-    val textColor = if (isDark) 0xFFFFFFFF.toInt() else 0xFF171717.toInt()
-    val secondaryTextColor = if (isDark) 0xFFB0B0B0.toInt() else 0xFF666666.toInt()
-    val accentColor = if (isDark) 0xFF4CAF50.toInt() else 0xFF2E7D32.toInt()
+    val bg = if (isDark) 0xFF20282C.toInt() else 0xFFF5F7F8.toInt()
+    val fg = if (isDark) 0xFFF4F7F8.toInt() else 0xFF172126.toInt()
+    val secondary = if (isDark) 0xFFBCC8CD.toInt() else 0xFF53636B.toInt()
+    val border = if (isDark) 0xFF637178.toInt() else 0xFF8A999F.toInt()
+    val badgeBg = if (isDark) 0xFF39474E.toInt() else 0xFFE1E8EC.toInt()
+    val accent = if (isDark) 0xFF80CBC4.toInt() else 0xFF00695C.toInt()
 
-    LaunchedEffect(Unit) {
+    fun Int.dp(): Int =
+        (this * context.resources.displayMetrics.density).toInt()
+
+    LaunchedEffect(adLoader) {
         adLoader?.loadAd(AdRequest.Builder().build())
     }
 
     if (ad != null) {
         AndroidView(
+            modifier = modifier,
             factory = {
                 NativeAdView(context).apply {
                     val adView = this
 
-                    val container = LinearLayout(context).apply {
+                    val card = LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
-                        setPadding(14, 10, 14, 10)
-
+                        setPadding(12.dp(), 9.dp(), 12.dp(), 9.dp())
                         background = GradientDrawable().apply {
                             shape = GradientDrawable.RECTANGLE
-                            setColor(bgColor)
-                            cornerRadius = 18f
-                            setStroke(
-                                1,
-                                if (isDark) 0xFF3A3A3A.toInt()
-                                else 0xFFE5E5E5.toInt()
-                            )
+                            setColor(bg)
+                            cornerRadius = 10.dp().toFloat()
+                            setStroke(1.dp(), border)
                         }
-
                         layoutParams = ViewGroup.MarginLayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply {
-                            topMargin = 6
-                            bottomMargin = 6
+                            marginStart = 12.dp()
+                            marginEnd = 12.dp()
+                            topMargin = 12.dp()
+                            bottomMargin = 12.dp()
                         }
                     }
 
-                    val adLabel = TextView(context).apply {
+                    val badge = TextView(context).apply {
                         text = "ADVERTISEMENT"
-                        setTextColor(secondaryTextColor)
-                        textSize = 9f
+                        setTextColor(fg)
+                        textSize = 10f
                         setTypeface(null, Typeface.BOLD)
-                        letterSpacing = 0.08f
+                        letterSpacing = 0.05f
+                        gravity = android.view.Gravity.CENTER
+                        setPadding(7.dp(), 3.dp(), 7.dp(), 3.dp())
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.RECTANGLE
+                            setColor(badgeBg)
+                            cornerRadius = 4.dp().toFloat()
+                            setStroke(1.dp(), border)
+                        }
+                        contentDescription = "Advertisement"
                         layoutParams = LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply {
-                            bottomMargin = 6
+                            bottomMargin = 8.dp()
                         }
                     }
 
-                    container.addView(adLabel)
+                    card.addView(badge)
 
-                    val contentRow = LinearLayout(context).apply {
+                    val row = LinearLayout(context).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = android.view.Gravity.CENTER_VERTICAL
-                        layoutParams = LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        )
                     }
 
                     val icon = ImageView(context).apply {
                         id = View.generateViewId()
-                        layoutParams = LinearLayout.LayoutParams(100, 100).apply {
-                            rightMargin = 14
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        layoutParams = LinearLayout.LayoutParams(
+                            48.dp(), 48.dp()
+                        ).apply {
+                            marginEnd = 8.dp()
                         }
-                        scaleType = ImageView.ScaleType.CENTER_CROP
                     }
-
                     adView.iconView = icon
-                    contentRow.addView(icon)
+                    row.addView(icon)
 
                     val textColumn = LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
@@ -113,100 +121,96 @@ fun ChatNativeAdView(
 
                     val headline = TextView(context).apply {
                         id = View.generateViewId()
-                        setTextColor(textColor)
+                        setTextColor(fg)
                         setTypeface(null, Typeface.BOLD)
-                        textSize = 14f
-                        maxLines = 1
+                        textSize = 13f
+                        maxLines = 2
                         ellipsize = android.text.TextUtils.TruncateAt.END
                     }
-
                     adView.headlineView = headline
                     textColumn.addView(headline)
 
                     val body = TextView(context).apply {
                         id = View.generateViewId()
-                        setTextColor(secondaryTextColor)
-                        textSize = 12f
+                        setTextColor(secondary)
+                        textSize = 11f
                         maxLines = 2
                         ellipsize = android.text.TextUtils.TruncateAt.END
                         layoutParams = LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply {
-                            topMargin = 2
+                            topMargin = 3.dp()
                         }
                     }
-
                     adView.bodyView = body
                     textColumn.addView(body)
 
-                    contentRow.addView(textColumn)
+                    row.addView(textColumn)
 
                     val cta = Button(context).apply {
                         id = View.generateViewId()
                         setTextColor(0xFFFFFFFF.toInt())
-                        textSize = 12f
+                        textSize = 11f
                         setTypeface(null, Typeface.BOLD)
                         isAllCaps = false
                         minHeight = 0
                         minimumHeight = 0
                         minWidth = 0
                         minimumWidth = 0
-                        setPadding(12, 5, 12, 5)
-
+                        setPadding(10.dp(), 4.dp(), 10.dp(), 4.dp())
                         background = GradientDrawable().apply {
                             shape = GradientDrawable.RECTANGLE
-                            setColor(accentColor)
-                            cornerRadius = 12f
+                            setColor(accent)
+                            cornerRadius = 6.dp().toFloat()
                         }
-
                         layoutParams = LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply {
-                            leftMargin = 8
+                            marginStart = 6.dp()
                         }
                     }
-
                     adView.callToActionView = cta
-                    contentRow.addView(cta)
+                    row.addView(cta)
 
-                    container.addView(contentRow)
-                    addView(container)
+                    card.addView(row)
+                    addView(card)
                 }
             },
             update = { nativeAdView ->
                 nativeAdView.setNativeAd(ad)
 
-                val headlineView = nativeAdView.headlineView as TextView
-                val bodyView = nativeAdView.bodyView as TextView
-                val iconView = nativeAdView.iconView as ImageView
-                val ctaView = nativeAdView.callToActionView as Button
+                val headline = nativeAdView.headlineView as TextView
+                val body = nativeAdView.bodyView as TextView
+                val icon = nativeAdView.iconView as ImageView
+                val cta = nativeAdView.callToActionView as Button
 
-                headlineView.text = ad.headline
+                headline.text = ad.headline
 
                 if (!ad.body.isNullOrBlank()) {
-                    bodyView.text = ad.body
-                    bodyView.visibility = View.VISIBLE
+                    body.text = ad.body
+                    body.visibility = View.VISIBLE
                 } else {
-                    bodyView.visibility = View.GONE
+                    body.visibility = View.GONE
+                }
+
+                val drawable = ad.icon?.drawable
+                if (drawable != null) {
+                    icon.setImageDrawable(drawable)
+                    icon.visibility = View.VISIBLE
+                } else {
+                    icon.setImageDrawable(null)
+                    icon.visibility = View.GONE
                 }
 
                 if (!ad.callToAction.isNullOrBlank()) {
-                    ctaView.text = ad.callToAction
-                    ctaView.visibility = View.VISIBLE
+                    cta.text = ad.callToAction
+                    cta.visibility = View.VISIBLE
                 } else {
-                    ctaView.visibility = View.GONE
+                    cta.visibility = View.GONE
                 }
-
-                ad.icon?.let {
-                    iconView.setImageDrawable(it.drawable)
-                    iconView.visibility = View.VISIBLE
-                } ?: run {
-                    iconView.visibility = View.GONE
-                }
-            },
-            modifier = modifier
+            }
         )
     }
 }

@@ -650,12 +650,7 @@ fun HomeScreen(
                                     name = "Statistics",
                                     context = "View chat statistics",
                                     onClick = {
-//                                        navController.navigate("stats/0") // future
-                                        Toast.makeText(
-                                            context,
-                                            "Open a chat > Three dots > View Statistics",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        navController.navigate("stats/0")
                                     }
                                 )
                                 SettingsItem(

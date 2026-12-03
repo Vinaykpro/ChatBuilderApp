@@ -23,8 +23,10 @@ import com.vinaykpro.chatbuilder.data.local.MessageEntity
 import com.vinaykpro.chatbuilder.data.local.generateRandomDarkColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -41,6 +43,9 @@ class StatisticsViewModel(application: Application) : AndroidViewModel(applicati
     //    private val dao = AppDatabase.getInstance(application).statsDao()
     private val chatDao = AppDatabase.getInstance(application).chatDao()
     private val messageDao = AppDatabase.getInstance(application).messageDao()
+
+    val chatsList: StateFlow<List<ChatEntity>> = chatDao.getAllChats()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     var chatStatistics: ChatEntity? = null //StatEntity? = null
     var chatDetails: ChatEntity? = null
@@ -133,12 +138,14 @@ class StatisticsViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun loadStats(context: Context, chatId: Int, isDark: Boolean) {
-        if (!isInitial) return
+        if (chatId <= 0) return
+        if (this.selectedChat?.chatid == chatId && !isInitial) return
         isInitial = false
+        isLoading = true
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
-//                chatStatistics = dao.getStatsEntityById(chatId)
                 chatDetails = chatDao.getChatEntityById(chatId)
+                selectedChat = chatDetails
 
                 if (chatStatistics == null) {
 //                    logMemory("Before loading messages")

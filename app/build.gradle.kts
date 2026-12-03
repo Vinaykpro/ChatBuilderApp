@@ -12,10 +12,10 @@ android {
 
     defaultConfig {
         applicationId = "com.vinaykpro.chatbuilder"
-        minSdk = 21
+        minSdk = 24
         targetSdk = 36
-        versionCode = 13
-        versionName = "2.0"
+        versionCode = 15
+        versionName = "2.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
@@ -68,6 +68,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
     implementation("androidx.activity:activity-compose:1.9.0")
+    implementation("androidx.biometric:biometric:1.1.0")
 
     implementation("androidx.navigation:navigation-compose:2.8.0")
 
