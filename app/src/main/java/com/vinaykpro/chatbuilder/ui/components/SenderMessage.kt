@@ -6,9 +6,17 @@ import android.icu.text.BreakIterator
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,8 +25,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -90,6 +96,7 @@ fun SharedTransitionScope.SenderMessage(
     isLast: Boolean = false,
     showTime: Boolean = true,
     showTicks: Boolean = true,
+    isStarred: Boolean = false,
     imageLoader: ImageLoader? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     selectionMode: Boolean = false,
@@ -97,11 +104,13 @@ fun SharedTransitionScope.SenderMessage(
     onMediaClick: (Int) -> Unit = {},
     onCopy: (String) -> Unit = {},
     onClick: () -> Unit = {},
+    onLongClick: () -> Unit = {},
 ) {
     //var space = if (showTime) "  " + "\u2004".repeat(sentTime.length) else ""
     val spaceCount = (sentTime.length * 0.6f).toInt()
     var space = if (showTime) "  " + "⠀".repeat(spaceCount) else ""
     if (showTicks) space += "⠀"
+    if (isStarred) space += "⠀"
     val context = LocalContext.current
 
     val painter = rememberAsyncImagePainter(
@@ -128,9 +137,11 @@ fun SharedTransitionScope.SenderMessage(
             .then(if (selectionMode) Modifier.height(IntrinsicSize.Max) else Modifier)
             .fillMaxWidth()
             .padding(1.dp)
-            .clickable {
-                onClick()
-//                if (text != null) onCopy(text)
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { onClick() },
+                    onLongPress = { onLongClick() }
+                )
             }
             .padding(top = if (isFirst) 2.dp else 0.dp),
         contentAlignment = Alignment.Center
@@ -145,36 +156,39 @@ fun SharedTransitionScope.SenderMessage(
             color
         )
 
-        if (selectionMode) {
-            if (isSelected) {
-                Spacer(
-                    modifier = Modifier
-                        .padding(start = 12.dp)
-                        .fillMaxHeight()
-                        .width(2.dp)
-                        .background(MaterialTheme.colorScheme.primary)
-                        .align(Alignment.CenterStart)
-                )
-                Spacer(
-                    modifier = Modifier
-                        .padding(start = 7.dp)
-                        .size(15.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(color = MaterialTheme.colorScheme.background)
-                        .align(Alignment.CenterStart)
+        AnimatedVisibility(
+            visible = selectionMode,
+            enter = fadeIn(animationSpec = tween(150)) + scaleIn(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessHigh
+                ),
+                initialScale = 0.4f
+            ),
+            exit = fadeOut(animationSpec = tween(150)) + scaleOut(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessHigh
+                ),
+                targetScale = 0.4f
+            ),
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 8.dp)
+        ) {
+            Box(
+                modifier = Modifier.size(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(if (isSelected) R.drawable.ic_msg_selected else R.drawable.ic_msg_unselected),
+                    contentDescription = "Select message",
+                    modifier = Modifier.size(20.dp),
+                    colorFilter = ColorFilter.tint(
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray
+                    )
                 )
             }
-            Image(
-                painter = painterResource(if (isSelected) R.drawable.ic_msg_selected else R.drawable.ic_msg_unselected),
-                contentDescription = "Select message",
-                modifier = Modifier
-                    .padding(start = 4.dp)
-                    .size(20.dp)
-                    .align(Alignment.CenterStart),
-                colorFilter = ColorFilter.tint(
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray
-                )
-            )
         }
 
         Box(
@@ -391,6 +405,16 @@ fun SharedTransitionScope.SenderMessage(
                             .padding(start = 2.dp)
                             .size(13.dp),
                         colorFilter = ColorFilter.tint(Color(0xFF1EA6E4))
+                    )
+                }
+                if (isStarred) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_star_round),
+                        contentDescription = "Starred message",
+                        modifier = Modifier
+                            .padding(start = 2.dp)
+                            .size(11.dp),
+                        colorFilter = ColorFilter.tint(textColorSecondary)
                     )
                 }
             }

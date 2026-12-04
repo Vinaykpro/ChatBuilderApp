@@ -34,6 +34,7 @@ import com.vinaykpro.chatbuilder.data.models.ThemeViewModel
 import com.vinaykpro.chatbuilder.data.utils.DebounceClickHandler
 import com.vinaykpro.chatbuilder.ui.screens.animatechat.AnimateChatScreen
 import com.vinaykpro.chatbuilder.ui.screens.chat.ChatScreen
+import com.vinaykpro.chatbuilder.ui.screens.chat.EditMessageScreen
 import com.vinaykpro.chatbuilder.ui.screens.hiddenchats.HiddenChatsScreen
 import com.vinaykpro.chatbuilder.ui.screens.home.HomeScreen
 import com.vinaykpro.chatbuilder.ui.screens.livechat.LiveChatScreen
@@ -42,6 +43,7 @@ import com.vinaykpro.chatbuilder.ui.screens.onboarding.OnboardingScreen
 import com.vinaykpro.chatbuilder.ui.screens.premium.PremiumScreen
 import com.vinaykpro.chatbuilder.ui.screens.profile.ChatProfileScreen
 import com.vinaykpro.chatbuilder.ui.screens.search.SearchScreen
+import com.vinaykpro.chatbuilder.ui.screens.starredmessages.StarredMessagesScreen
 import com.vinaykpro.chatbuilder.ui.screens.splash.SplashScreen
 import com.vinaykpro.chatbuilder.ui.screens.statistics.StatisticsScreen
 import com.vinaykpro.chatbuilder.ui.screens.theme.BodyStyleScreen
@@ -66,6 +68,7 @@ object Routes {
     const val Statistics = "stats/{chatId}"
     const val Onboarding = "onboarding"
     const val Premium = "premium"
+    const val StarredMessages = "starredmessages"
 }
 
 @OptIn(ExperimentalAnimationApi::class, ExperimentalSharedTransitionApi::class)
@@ -221,6 +224,36 @@ fun AppNavHost(
                 }
             ) {
                 HiddenChatsScreen(navController)
+            }
+
+            composable(
+                route = "editmessage/{chatId}/{messageId}",
+                arguments = listOf(
+                    navArgument("chatId") { type = NavType.IntType },
+                    navArgument("messageId") { type = NavType.IntType }
+                )
+            ) { backStackEntry ->
+                val chatId = backStackEntry.arguments?.getInt("chatId") ?: 0
+                val messageId = backStackEntry.arguments?.getInt("messageId") ?: 0
+                EditMessageScreen(chatId, messageId, navController)
+            }
+
+            composable(
+                Routes.StarredMessages,
+                enterTransition = {
+                    slideInHorizontally(
+                        initialOffsetX = { screenWidthPx },
+                        animationSpec = tween(400)
+                    )
+                },
+                popExitTransition = {
+                    slideOutHorizontally(
+                        targetOffsetX = { screenWidthPx },
+                        animationSpec = tween(400)
+                    )
+                }
+            ) {
+                StarredMessagesScreen(navController, isDarkTheme.value, this)
             }
 
 

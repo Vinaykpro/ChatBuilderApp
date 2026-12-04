@@ -3,36 +3,43 @@ package com.vinaykpro.chatbuilder.ui.components
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -79,13 +86,16 @@ fun SharedTransitionScope.Message(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
     selectionMode: Boolean = false,
     isSelected: Boolean = false,
+    isStarred: Boolean = false,
     onMediaClick: (Int) -> Unit = {},
     onCopy: (String) -> Unit = {},
     onClick: () -> Unit = {},
+    onLongClick: () -> Unit = {},
 ) {
     //val space = if (showTime) " " + "\u2004".repeat(sentTime.length) else ""
     val spaceCount = (sentTime.length * 0.6f).toInt()
-    val space = if (showTime) " " + "⠀".repeat(spaceCount) else ""
+    var space = if (showTime) " " + "⠀".repeat(spaceCount) else ""
+    if (isStarred) space += "⠀"
     val context = LocalContext.current
     val painter = rememberAsyncImagePainter(
         model = ImageRequest.Builder(context)
@@ -102,8 +112,16 @@ fun SharedTransitionScope.Message(
         screenWidth
     )
 
-    val bubbleModifier: Modifier =
-        getBubbleModifier(bubbleStyle, bubbleRadius, color, isFirst, isLast, false)
+    val translationDp by animateDpAsState(
+        targetValue = if (selectionMode) 36.dp else 0.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "rowTranslation"
+    )
+
+    val bubbleModifier = getBubbleModifier(bubbleStyle, bubbleRadius, color, isFirst, isLast, false)
 
     date?.invoke()
     Box(
@@ -111,109 +129,115 @@ fun SharedTransitionScope.Message(
             .then(if (selectionMode) Modifier.height(IntrinsicSize.Max) else Modifier)
             .fillMaxWidth()
             .padding(1.dp)
-            .clickable {
-                onClick()
-//                if (text != null) onCopy(text)
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { onClick() },
+                    onLongPress = { onLongClick() }
+                )
             }
             .padding(top = if (isFirst) 2.dp else 0.dp),
         contentAlignment = Alignment.Center
     ) {
-        if (bubbleStyle == 1 && isFirst) Arrow(
+        if (bubbleStyle == 1 && isFirst && !selectionMode) Arrow(
             modifier = Modifier.align(Alignment.TopStart),
             bubbleTipRadius,
             color = color,
-            selectionMode
+            selectionMode = false
         )
-        else if (bubbleStyle == 3 && isLast) ArrowBottom(
+        else if (bubbleStyle == 3 && isLast && !selectionMode) ArrowBottom(
             modifier = Modifier.align(Alignment.BottomStart),
             color = color,
-            selectionMode
+            selectionMode = false
         )
 
-        if (selectionMode) {
-            if (isSelected) {
-                Spacer(
-                    modifier = Modifier
-                        .padding(start = 12.dp)
-                        .background(MaterialTheme.colorScheme.primary)
-                        .fillMaxHeight()
-                        .width(2.dp)
-                        .align(Alignment.CenterStart),
-                )
-                Spacer(
-                    modifier = Modifier
-                        .padding(start = 7.dp)
-                        .size(15.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(color = MaterialTheme.colorScheme.background)
-                        .align(Alignment.CenterStart)
+        AnimatedVisibility(
+            visible = selectionMode,
+            enter = fadeIn() + scaleIn(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessHigh
+                ),
+                initialScale = 0.4f
+            ),
+            exit = fadeOut() + scaleOut(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessHigh
+                ),
+                targetScale = 0.4f
+            ),
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .padding(start = 8.dp)
+        ) {
+            Box(
+                modifier = Modifier.size(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(if (isSelected) R.drawable.ic_msg_selected else R.drawable.ic_msg_unselected),
+                    contentDescription = "Select message",
+                    modifier = Modifier.size(20.dp),
+                    colorFilter = ColorFilter.tint(
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray
+                    )
                 )
             }
-            Image(
-                painter = painterResource(if (isSelected) R.drawable.ic_msg_selected else R.drawable.ic_msg_unselected),
-                contentDescription = "Select message",
-                modifier = Modifier
-                    .padding(start = 4.dp)
-                    .size(20.dp)
-                    .align(Alignment.CenterStart),
-                colorFilter = ColorFilter.tint(
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray
-                )
-            )
         }
 
         Box(
-            modifier =
-                Modifier
-                    .padding(start = if (selectionMode) 30.dp else 0.dp)
-                    .then(bubbleModifier)
-                    .widthIn(max = screenWidthDp * 0.8f)
-                    .align(if (bubbleStyle != 3) Alignment.TopStart else Alignment.BottomStart)
-                    .then(
-                        if (file != null) {
-                            Modifier.clickable {
-                                if (isFile)
+            modifier = Modifier
+                .graphicsLayer {
+                    translationX = translationDp.toPx()
+                }
+                .then(bubbleModifier)
+                .widthIn(max = screenWidthDp * 0.8f)
+                .align(if (bubbleStyle != 3) Alignment.TopStart else Alignment.BottomStart)
+                .then(
+                    if (file != null) {
+                        Modifier.clickable {
+                            if (isFile)
+                                try {
+                                    val filePath = File(
+                                        context.getExternalFilesDir(null),
+                                        file.filename
+                                    )
+                                    val uri = FileProvider.getUriForFile(
+                                        context,
+                                        "${context.packageName}.provider",
+                                        filePath
+                                    )
+
+                                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                                        setDataAndType(
+                                            uri,
+                                            context.contentResolver.getType(uri) ?: "*/*"
+                                        )
+                                        flags =
+                                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK
+                                    }
+
                                     try {
-                                        val filePath = File(
-                                            context.getExternalFilesDir(null),
-                                            file.filename
-                                        )
-                                        val uri = FileProvider.getUriForFile(
-                                            context,
-                                            "${context.packageName}.provider",
-                                            filePath
-                                        )
-
-                                        val intent = Intent(Intent.ACTION_VIEW).apply {
-                                            setDataAndType(
-                                                uri,
-                                                context.contentResolver.getType(uri) ?: "*/*"
-                                            )
-                                            flags =
-                                                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK
-                                        }
-
-                                        try {
-                                            context.startActivity(intent)
-                                        } catch (e: ActivityNotFoundException) {
-                                            Toast.makeText(
-                                                context,
-                                                "No app found to open this file",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    } catch (e: Exception) {
+                                        context.startActivity(intent)
+                                    } catch (e: ActivityNotFoundException) {
                                         Toast.makeText(
                                             context,
-                                            "This file doesn't exist in storage",
+                                            "No app found to open this file",
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     }
-                            }
-                        } else {
-                            Modifier
+                                } catch (e: Exception) {
+                                    Toast.makeText(
+                                        context,
+                                        "This file doesn't exist in storage",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                         }
-                    )
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             Column(modifier = containerModifier) {
                 if (isFirst && senderName != null)
@@ -364,12 +388,8 @@ fun SharedTransitionScope.Message(
                 }
             }
 
-            if (showTime)
-                Text(
-                    text = sentTime,
-                    color = textColorSecondary,
-                    fontSize = 11.sp,
-                    lineHeight = 11.sp,
+            if (showTime || isStarred)
+                Row(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .background(
@@ -377,8 +397,28 @@ fun SharedTransitionScope.Message(
                                 alpha = 0.3f
                             ) else Color.Transparent
                         )
-                        .padding(end = 1.dp)
-                )
+                        .padding(end = 1.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (showTime) {
+                        Text(
+                            text = sentTime,
+                            color = textColorSecondary,
+                            fontSize = 11.sp,
+                            lineHeight = 11.sp
+                        )
+                    }
+                    if (isStarred) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_star_round),
+                            contentDescription = "Starred message",
+                            modifier = Modifier
+                                .padding(start = 2.dp)
+                                .size(11.dp),
+                            colorFilter = ColorFilter.tint(textColorSecondary)
+                        )
+                    }
+                }
         }
     }
 }

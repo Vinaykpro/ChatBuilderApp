@@ -32,11 +32,14 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -340,6 +344,7 @@ fun SharedTransitionScope.ChatScreen(
                             }
 
                             6 -> {
+                                model.clearSelection()
                                 model.isRangeSelection = true
                             }
 
@@ -377,6 +382,118 @@ fun SharedTransitionScope.ChatScreen(
                 },
                 isNew = isNew
             )
+
+            androidx.compose.animation.AnimatedVisibility(
+                visible = model.selectedItemsSet.isNotEmpty(),
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            remember(isDarkTheme) {
+                                if (isDarkTheme) Color(headerStyle.color_navbar_dark.toColorInt())
+                                else Color(headerStyle.color_navbar.toColorInt())
+                            }
+                        )
+                        .pointerInput(Unit) { }
+                        .padding(
+                            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                        )
+                        .padding(bottom = 6.dp, start = 2.dp, end = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { model.clearSelection() }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = "Clear selection",
+                            tint = remember(isDarkTheme) {
+                                if (isDarkTheme) Color(headerStyle.color_navicons_dark.toColorInt())
+                                else Color(headerStyle.color_navicons.toColorInt())
+                            }
+                        )
+                    }
+
+                    Text(
+                        text = "${model.selectedItemsSet.size} Selected",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = remember(isDarkTheme) {
+                            if (isDarkTheme) Color(headerStyle.color_text_primary_dark.toColorInt())
+                            else Color(headerStyle.color_text_primary.toColorInt())
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 8.dp)
+                    )
+
+                    if (model.selectedItemsSet.size == 1) {
+                        IconButton(onClick = {
+                            model.starSelectedMessages()
+                        }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_star_round),
+                                contentDescription = "Star message",
+                                tint = remember(isDarkTheme) {
+                                    if (isDarkTheme) Color(headerStyle.color_navicons_dark.toColorInt())
+                                    else Color(headerStyle.color_navicons.toColorInt())
+                                },
+                                modifier = Modifier
+                                    .size(25.dp)
+                            )
+                        }
+
+                        IconButton(onClick = {
+                            val selectedMsgId = model.selectedItemsSet.first()
+                            model.clearSelection()
+                            navController.navigate("editmessage/$chatId/$selectedMsgId")
+                        }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_edit),
+                                contentDescription = "Edit message",
+                                tint = remember(isDarkTheme) {
+                                    if (isDarkTheme) Color(headerStyle.color_navicons_dark.toColorInt())
+                                    else Color(headerStyle.color_navicons.toColorInt())
+                                },
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+
+                    IconButton(onClick = {
+                        model.copySelectedMessagesToClipboard(clipboardManager, context)
+                    }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_copy),
+                            contentDescription = "Copy message",
+                            tint = remember(isDarkTheme) {
+                                if (isDarkTheme) Color(headerStyle.color_navicons_dark.toColorInt())
+                                else Color(headerStyle.color_navicons.toColorInt())
+                            },
+                            modifier = Modifier
+                                .size(25.dp)
+                                .padding(1.dp)
+                        )
+                    }
+
+                    IconButton(onClick = {
+                        model.deleteSelectedMessages()
+                        Toast.makeText(context, "Deleted selected message(s)", Toast.LENGTH_SHORT)
+                            .show()
+                    }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_delete),
+                            contentDescription = "Delete selected messages",
+                            tint = remember(isDarkTheme) {
+                                if (isDarkTheme) Color(headerStyle.color_navicons_dark.toColorInt())
+                                else Color(headerStyle.color_navicons.toColorInt())
+                            },
+                            modifier = Modifier.size(25.dp)
+                        )
+                    }
+                }
+            }
 
             if (searchVisible)
                 SearchBar(
@@ -556,21 +673,31 @@ fun SharedTransitionScope.ChatScreen(
                                     ).show()
                                 }
                             },
-                            selectionMode = model.isRangeSelection,
-                            isSelected = (model.rangeStart != null && m.messageId == model.rangeStart) ||
+                            selectionMode = model.selectedItemsSet.isNotEmpty() || model.isRangeSelection,
+                            isSelected = model.selectedItemsSet.contains(m.messageId) ||
+                                    (model.rangeStart != null && m.messageId == model.rangeStart) ||
                                     (model.rangeStart != null && model.rangeEnd != null &&
-                                            m.messageId >= model.rangeStart!! && m.messageId <= model.rangeEnd!!), // range mode
-                            // model.selectedItemsSet.contains(m.messageId), // selection mode
+                                            m.messageId >= model.rangeStart!! && m.messageId <= model.rangeEnd!!),
+                            isStarred = m.isStarred,
                             onClick = {
-                                if (m.messageId == model.rangeStart || m.messageId == model.rangeEnd) {
-                                    model.rangeStart = null
-                                    model.rangeEnd = null
-                                } else {
-                                    if (model.rangeStart == null || m.messageId < model.rangeStart!!) {
-                                        model.rangeStart = m.messageId
+                                if (model.selectedItemsSet.isNotEmpty()) {
+                                    model.toggleSelection(m.messageId)
+                                } else if (model.isRangeSelection) {
+                                    if (m.messageId == model.rangeStart || m.messageId == model.rangeEnd) {
+                                        model.rangeStart = null
+                                        model.rangeEnd = null
                                     } else {
-                                        model.rangeEnd = m.messageId
+                                        if (model.rangeStart == null || m.messageId < model.rangeStart!!) {
+                                            model.rangeStart = m.messageId
+                                        } else {
+                                            model.rangeEnd = m.messageId
+                                        }
                                     }
+                                }
+                            },
+                            onLongClick = {
+                                if (!model.isRangeSelection) {
+                                    model.enterSelectionMode(m.messageId)
                                 }
                             }
                         )
@@ -644,24 +771,33 @@ fun SharedTransitionScope.ChatScreen(
                                     Toast.LENGTH_SHORT
                                 ).show()
                             },
-                            selectionMode = model.isRangeSelection,
-                            isSelected = (model.rangeStart != null && m.messageId == model.rangeStart) ||
+                            selectionMode = model.selectedItemsSet.isNotEmpty() || model.isRangeSelection,
+                            isSelected = model.selectedItemsSet.contains(m.messageId) ||
+                                    (model.rangeStart != null && m.messageId == model.rangeStart) ||
                                     (model.rangeStart != null && model.rangeEnd != null &&
-                                            m.messageId >= model.rangeStart!! && m.messageId <= model.rangeEnd!!), // range mode
-                            // model.selectedItemsSet.contains(m.messageId), // selection mode
+                                            m.messageId >= model.rangeStart!! && m.messageId <= model.rangeEnd!!),
+                            isStarred = m.isStarred,
                             onClick = {
-                                if (m.messageId == model.rangeStart || m.messageId == model.rangeEnd) {
-                                    model.rangeStart = null
-                                    model.rangeEnd = null
-                                } else {
-                                    if (model.rangeStart == null || m.messageId < model.rangeStart!!) {
-                                        model.rangeStart = m.messageId
+                                if (model.selectedItemsSet.isNotEmpty()) {
+                                    model.toggleSelection(m.messageId)
+                                } else if (model.isRangeSelection) {
+                                    if (m.messageId == model.rangeStart || m.messageId == model.rangeEnd) {
+                                        model.rangeStart = null
+                                        model.rangeEnd = null
                                     } else {
-                                        model.rangeEnd = m.messageId
+                                        if (model.rangeStart == null || m.messageId < model.rangeStart!!) {
+                                            model.rangeStart = m.messageId
+                                        } else {
+                                            model.rangeEnd = m.messageId
+                                        }
                                     }
                                 }
+                            },
+                            onLongClick = {
+                                if (!model.isRangeSelection) {
+                                    model.enterSelectionMode(m.messageId)
+                                }
                             }
-
                         )
                     }
                 }
@@ -1115,7 +1251,9 @@ fun SharedTransitionScope.ChatScreen(
     }
 
     BackHandler {
-        if (
+        if (model.selectedItemsSet.isNotEmpty()) {
+            model.clearSelection()
+        } else if (
             swapUsersVisible || dateNavigatorVisible || clearChatVisible ||
             addUserVisible || exportChatVisible || (model.isRangeSelection && !isRange)
         ) {

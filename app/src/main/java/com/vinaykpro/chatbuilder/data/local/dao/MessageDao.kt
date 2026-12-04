@@ -56,6 +56,18 @@ interface MessageDao {
     @Query("DELETE FROM messages WHERE chatid IN (:chatIds)")
     suspend fun deleteMessagesBulk(chatIds: Collection<Int>)
 
+    @Query("DELETE FROM messages WHERE messageId IN (:messageIds)")
+    suspend fun deleteMessagesByIds(messageIds: Collection<Int>)
+
+    @Query("SELECT * FROM messages WHERE messageId = :messageId LIMIT 1")
+    suspend fun getMessageById(messageId: Int): MessageEntity?
+
+    @Query("UPDATE messages SET isStarred = :starred WHERE messageId IN (:messageIds)")
+    suspend fun updateStarredBulk(messageIds: Collection<Int>, starred: Boolean)
+
+    @Query("SELECT * FROM messages WHERE isStarred = 1 ORDER BY messageId DESC")
+    fun getAllStarredMessages(): kotlinx.coroutines.flow.Flow<List<MessageEntity>>
+
     @Query("SELECT messageId FROM messages ORDER BY messageId DESC LIMIT 1")
     suspend fun getLastMessageId(): Int?
 }

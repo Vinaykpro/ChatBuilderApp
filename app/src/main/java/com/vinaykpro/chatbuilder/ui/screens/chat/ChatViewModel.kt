@@ -149,13 +149,89 @@ class ChatViewModel(application: Application, private val chatId: Int) :
         }
     }
 
+    fun clearRangeSelection() {
+        isRangeSelection = false
+        rangeStart = null
+        rangeEnd = null
+    }
+
     fun toggleSelection(messageId: Int): Boolean {
-        selectedItemsSet = if (selectedItemsSet.contains(messageId)) {
+        clearRangeSelection()
+        val exists = selectedItemsSet.contains(messageId)
+        selectedItemsSet = if (exists) {
             selectedItemsSet - messageId
-            return false
         } else {
             selectedItemsSet + messageId
-            return true
+        }
+        return !exists
+    }
+
+    fun enterSelectionMode(messageId: Int) {
+        clearRangeSelection()
+        selectedItemsSet = setOf(messageId)
+    }
+
+    fun clearSelection() {
+        selectedItemsSet = emptySet()
+    }
+
+    fun deleteSelectedMessages() {
+        if (selectedItemsSet.isEmpty()) return
+        val toDelete = selectedItemsSet.toList()
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                dao.deleteMessagesByIds(toDelete)
+            }
+            _messages.update { list -> list.filter { it.messageId !in toDelete } }
+            clearSelection()
+        }
+    }
+
+    fun starSelectedMessages() {
+        if (selectedItemsSet.isEmpty()) return
+        val selectedMsgId = selectedItemsSet.first()
+        val currentMsg = messages.value.find { it.messageId == selectedMsgId }
+        val newStarredState = !(currentMsg?.isStarred ?: false)
+
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                dao.updateStarredBulk(listOf(selectedMsgId), newStarredState)
+            }
+            _messages.update { list ->
+                list.map { if (it.messageId == selectedMsgId) it.copy(isStarred = newStarredState) else it }
+            }
+            toast = if (newStarredState) "Message starred" else "Message unstarred"
+            showToast = true
+            clearSelection()
+        }
+    }
+
+    fun copySelectedMessagesToClipboard(
+        clipboardManager: androidx.compose.ui.platform.ClipboardManager,
+        context: Context
+    ) {
+        if (selectedItemsSet.isEmpty()) return
+        val textToCopy = messages.value
+            .filter { it.messageId in selectedItemsSet && !it.message.isNullOrBlank() }
+            .joinToString(separator = "\n") { it.message.toString() }
+
+        if (textToCopy.isNotBlank()) {
+            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(textToCopy))
+//            Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+        }
+        clearSelection()
+    }
+
+    fun updateMessageText(messageId: Int, newText: String) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                val existing = dao.getMessageById(messageId) ?: return@withContext
+                val updated = existing.copy(message = newText)
+                dao.addMessage(updated)
+            }
+            _messages.update { list ->
+                list.map { if (it.messageId == messageId) it.copy(message = newText) else it }
+            }
         }
     }
 

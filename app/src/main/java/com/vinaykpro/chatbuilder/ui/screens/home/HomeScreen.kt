@@ -108,6 +108,7 @@ import com.vinaykpro.chatbuilder.ui.components.ClearChatWidget
 import com.vinaykpro.chatbuilder.ui.components.FloatingMenu
 import com.vinaykpro.chatbuilder.ui.components.ImportChatWidget
 import com.vinaykpro.chatbuilder.ui.components.SettingsItem
+import com.vinaykpro.chatbuilder.ui.navigation.Routes
 import com.vinaykpro.chatbuilder.ui.components.ThemeItem
 import com.vinaykpro.chatbuilder.ui.theme.DarkColorScheme
 import kotlinx.coroutines.delay
@@ -666,11 +667,7 @@ fun HomeScreen(
                                     name = "Starred messages",
                                     context = "See all the starred messages",
                                     onClick = {
-                                        Toast.makeText(
-                                            context,
-                                            "Update coming soon",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        navController.navigate(Routes.StarredMessages)
                                     }
                                 )
                             }
