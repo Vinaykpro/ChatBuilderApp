@@ -11,6 +11,7 @@
     <application
         android:name=".ChatBuilderApplication"
         android:allowBackup="true"
+        android:resizeableActivity="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -24,7 +25,21 @@
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.ChatBuilder"
+            android:resizeableActivity="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|keyboard"
             android:windowSoftInputMode="adjustResize">
+            <layout
+                android:defaultWidth="360dp"
+                android:defaultHeight="640dp"
+                android:minWidth="200dp"
+                android:minHeight="200dp" />
+
+            <meta-data
+                android:name="android.supports_size_changes"
+                android:value="true" />
+            <meta-data
+                android:name="com.samsung.android.sdk.multiwindow.enable"
+                android:value="true" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

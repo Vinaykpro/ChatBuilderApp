@@ -62,6 +62,9 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE messageId = :messageId LIMIT 1")
     suspend fun getMessageById(messageId: Int): MessageEntity?
 
+    @Query("SELECT * FROM messages WHERE messageId IN (:messageIds)")
+    suspend fun getMessagesByIds(messageIds: Collection<Int>): List<MessageEntity>
+
     @Query("UPDATE messages SET isStarred = :starred WHERE messageId IN (:messageIds)")
     suspend fun updateStarredBulk(messageIds: Collection<Int>, starred: Boolean)
 

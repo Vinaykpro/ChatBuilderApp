@@ -22,12 +22,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,6 +60,7 @@ import coil.request.ImageRequest
 import com.vinaykpro.chatbuilder.R
 import com.vinaykpro.chatbuilder.data.local.FILETYPE
 import com.vinaykpro.chatbuilder.data.local.FileEntity
+import com.vinaykpro.chatbuilder.ui.theme.LightColorScheme
 import java.io.File
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -174,12 +177,18 @@ fun SharedTransitionScope.Message(
                 modifier = Modifier.size(24.dp),
                 contentAlignment = Alignment.Center
             ) {
+                if (isSelected)
+                    Spacer(
+                        modifier = Modifier
+                            .size(15.dp)
+                            .background(Color.White, RoundedCornerShape(10.dp))
+                    )
                 Image(
                     painter = painterResource(if (isSelected) R.drawable.ic_msg_selected else R.drawable.ic_msg_unselected),
                     contentDescription = "Select message",
                     modifier = Modifier.size(20.dp),
                     colorFilter = ColorFilter.tint(
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray
+                        color = if (isSelected) LightColorScheme.primary else Color.Gray
                     )
                 )
             }

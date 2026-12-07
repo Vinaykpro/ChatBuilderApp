@@ -91,6 +91,7 @@ import com.vinaykpro.chatbuilder.ui.components.ChatNativeAdView
 import com.vinaykpro.chatbuilder.ui.components.ChatNote
 import com.vinaykpro.chatbuilder.ui.components.ChatToolbar
 import com.vinaykpro.chatbuilder.ui.components.ClearChatWidget
+import com.vinaykpro.chatbuilder.ui.components.DeleteSelectedMessagesWidget
 import com.vinaykpro.chatbuilder.ui.components.DateNavigationWidget
 import com.vinaykpro.chatbuilder.ui.components.ExportChatWidget
 import com.vinaykpro.chatbuilder.ui.components.Message
@@ -202,6 +203,7 @@ fun SharedTransitionScope.ChatScreen(
     var swapUsersVisible by remember { mutableStateOf(false) }
     var dateNavigatorVisible by remember { mutableStateOf(false) }
     var clearChatVisible by remember { mutableStateOf(false) }
+    var deleteSelectedMessagesVisible by remember { mutableStateOf(false) }
     var addUserVisible by remember { mutableStateOf(false) }
     var exportChatVisible by remember { mutableStateOf(false) }
     var exportChatStep by remember { mutableIntStateOf(0) }
@@ -478,9 +480,7 @@ fun SharedTransitionScope.ChatScreen(
                     }
 
                     IconButton(onClick = {
-                        model.deleteSelectedMessages()
-                        Toast.makeText(context, "Deleted selected message(s)", Toast.LENGTH_SHORT)
-                            .show()
+                        deleteSelectedMessagesVisible = true
                     }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete),
@@ -1250,8 +1250,26 @@ fun SharedTransitionScope.ChatScreen(
         )
     }
 
+    AnimatedVisibility(
+        visible = deleteSelectedMessagesVisible,
+        enter = fadeIn(),
+        exit = fadeOut()
+    ) {
+        DeleteSelectedMessagesWidget(
+            count = model.selectedItemsSet.size,
+            onCancel = { deleteSelectedMessagesVisible = false },
+            onDelete = {
+                model.deleteSelectedMessages()
+                deleteSelectedMessagesVisible = false
+                Toast.makeText(context, "Deleted selected message(s)", Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
     BackHandler {
-        if (model.selectedItemsSet.isNotEmpty()) {
+        if (deleteSelectedMessagesVisible) {
+            deleteSelectedMessagesVisible = false
+        } else if (model.selectedItemsSet.isNotEmpty()) {
             model.clearSelection()
         } else if (
             swapUsersVisible || dateNavigatorVisible || clearChatVisible ||

@@ -33,6 +33,8 @@ import com.vinaykpro.chatbuilder.data.models.ChatMediaViewModel
 import com.vinaykpro.chatbuilder.data.models.ThemeViewModel
 import com.vinaykpro.chatbuilder.data.utils.DebounceClickHandler
 import com.vinaykpro.chatbuilder.ui.screens.animatechat.AnimateChatScreen
+import com.vinaykpro.chatbuilder.ui.screens.backup.BackupChatsScreen
+import com.vinaykpro.chatbuilder.ui.screens.backup.ManageBackupsScreen
 import com.vinaykpro.chatbuilder.ui.screens.chat.ChatScreen
 import com.vinaykpro.chatbuilder.ui.screens.chat.EditMessageScreen
 import com.vinaykpro.chatbuilder.ui.screens.hiddenchats.HiddenChatsScreen
@@ -69,6 +71,8 @@ object Routes {
     const val Onboarding = "onboarding"
     const val Premium = "premium"
     const val StarredMessages = "starredmessages"
+    const val BackupChats = "backupchats"
+    const val ManageBackups = "managebackups"
 }
 
 @OptIn(ExperimentalAnimationApi::class, ExperimentalSharedTransitionApi::class)
@@ -235,7 +239,7 @@ fun AppNavHost(
             ) { backStackEntry ->
                 val chatId = backStackEntry.arguments?.getInt("chatId") ?: 0
                 val messageId = backStackEntry.arguments?.getInt("messageId") ?: 0
-                EditMessageScreen(chatId, messageId, navController)
+                EditMessageScreen(chatId, messageId, navController, isPremium)
             }
 
             composable(
@@ -254,6 +258,42 @@ fun AppNavHost(
                 }
             ) {
                 StarredMessagesScreen(navController, isDarkTheme.value, this)
+            }
+
+            composable(
+                Routes.BackupChats,
+                enterTransition = {
+                    slideInHorizontally(
+                        initialOffsetX = { screenWidthPx },
+                        animationSpec = tween(400)
+                    )
+                },
+                popExitTransition = {
+                    slideOutHorizontally(
+                        targetOffsetX = { screenWidthPx },
+                        animationSpec = tween(400)
+                    )
+                }
+            ) {
+                BackupChatsScreen(navController)
+            }
+
+            composable(
+                Routes.ManageBackups,
+                enterTransition = {
+                    slideInHorizontally(
+                        initialOffsetX = { screenWidthPx },
+                        animationSpec = tween(400)
+                    )
+                },
+                popExitTransition = {
+                    slideOutHorizontally(
+                        targetOffsetX = { screenWidthPx },
+                        animationSpec = tween(400)
+                    )
+                }
+            ) {
+                ManageBackupsScreen(navController)
             }
 
 

@@ -17,6 +17,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.text.TextPaint
 import android.util.Log
+import com.vinaykpro.chatbuilder.data.local.FileEntity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -178,8 +179,24 @@ class ChatViewModel(application: Application, private val chatId: Int) :
     fun deleteSelectedMessages() {
         if (selectedItemsSet.isEmpty()) return
         val toDelete = selectedItemsSet.toList()
+        val context = getApplication<Application>().applicationContext
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
+                val messagesToDelete = dao.getMessagesByIds(toDelete)
+                val fileIds = messagesToDelete.mapNotNull { it.fileId }
+                if (fileIds.isNotEmpty()) {
+                    val externalDir = context.getExternalFilesDir(null)
+                    for (fileId in fileIds) {
+                        val fileEntity = fileDao.getFileById(fileId)
+                        if (fileEntity != null) {
+                            fileDao.deleteFileById(fileId)
+                            if (externalDir != null) {
+                                val physicalFile = File(externalDir, fileEntity.filename)
+                                if (physicalFile.exists()) physicalFile.delete()
+                            }
+                        }
+                    }
+                }
                 dao.deleteMessagesByIds(toDelete)
             }
             _messages.update { list -> list.filter { it.messageId !in toDelete } }
@@ -222,15 +239,121 @@ class ChatViewModel(application: Application, private val chatId: Int) :
         clearSelection()
     }
 
-    fun updateMessageText(messageId: Int, newText: String) {
+    suspend fun getMessageById(messageId: Int): MessageEntity? {
+        return withContext(Dispatchers.IO) {
+            dao.getMessageById(messageId)
+        }
+    }
+
+    suspend fun getFileById(fileId: Int): FileEntity? {
+        return withContext(Dispatchers.IO) {
+            fileDao.getFileById(fileId)
+        }
+    }
+
+    suspend fun saveMediaFile(context: Context, uri: Uri): FileEntity? {
+        return withContext(Dispatchers.IO) {
+            try {
+                val resolver = context.contentResolver
+                val mimeType = resolver.getType(uri) ?: ""
+
+                var displayName = "file"
+                val cursor = resolver.query(uri, null, null, null, null)
+                cursor?.use {
+                    if (it.moveToFirst()) {
+                        val nameIndex = it.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                        if (nameIndex != -1) {
+                            displayName = it.getString(nameIndex) ?: "file"
+                        }
+                    }
+                }
+
+                val extensionFromMime = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: "bin"
+                val fileExtension = if (displayName.contains(".")) {
+                    displayName.substringAfterLast('.', extensionFromMime)
+                } else {
+                    extensionFromMime
+                }
+
+                val fileType = when {
+                    mimeType.contains("video") -> FILETYPE.VIDEO
+                    mimeType.contains("image") -> FILETYPE.IMAGE
+                    mimeType.contains("audio") -> FILETYPE.AUDIO
+                    mimeType.contains("zip") || fileExtension.lowercase() in listOf("zip", "rar", "7z", "tar", "gz") -> FILETYPE.ZIP
+                    mimeType.contains("text") || fileExtension.lowercase() in listOf("txt", "log") -> FILETYPE.TEXT
+                    else -> FILETYPE.FILE
+                }
+
+                val fileName = "file_${System.currentTimeMillis()}.$fileExtension"
+                val externalDir = context.getExternalFilesDir(null)
+                if (externalDir != null && !externalDir.exists()) externalDir.mkdirs()
+
+                val targetFile = File(externalDir, fileName)
+                resolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(targetFile).use { output ->
+                        input.copyTo(output)
+                    }
+                }
+
+                var thumbWidth: Int? = null
+                var thumbHeight: Int? = null
+                if (fileType == FILETYPE.IMAGE) {
+                    try {
+                        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(targetFile.absolutePath, options)
+                        thumbWidth = options.outWidth
+                        thumbHeight = options.outHeight
+                    } catch (_: Exception) {}
+                }
+
+                val fileSizeFormatted = "${targetFile.length() / 1024} KB"
+
+                val fileEntity = FileEntity(
+                    chatid = chatId,
+                    displayname = displayName,
+                    filename = fileName,
+                    type = fileType,
+                    thumbWidth = thumbWidth,
+                    thumbHeight = thumbHeight,
+                    size = fileSizeFormatted,
+                    duration = "0:00"
+                )
+
+                val generatedId = fileDao.addFile(fileEntity).toInt()
+                fileEntity.copy(fileid = generatedId)
+            } catch (e: Exception) {
+                Log.e("SaveMedia", "Failed to save media file", e)
+                null
+            }
+        }
+    }
+
+    fun updateMessageWithMedia(
+        context: Context,
+        messageId: Int,
+        newText: String,
+        newFileId: Int?,
+        oldFileId: Int?
+    ) {
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 val existing = dao.getMessageById(messageId) ?: return@withContext
-                val updated = existing.copy(message = newText)
+                val updated = existing.copy(message = newText, fileId = newFileId)
                 dao.addMessage(updated)
+
+                // Clean up old media file if replaced/removed
+                if (oldFileId != null && oldFileId != newFileId) {
+                    val oldFileEntity = fileDao.getFileById(oldFileId)
+                    if (oldFileEntity != null) {
+                        fileDao.deleteFileById(oldFileId)
+                        val externalDir = context.getExternalFilesDir(null)
+                        val physicalFile = File(externalDir, oldFileEntity.filename)
+                        if (physicalFile.exists()) physicalFile.delete()
+                    }
+                }
             }
             _messages.update { list ->
-                list.map { if (it.messageId == messageId) it.copy(message = newText) else it }
+                list.map { if (it.messageId == messageId) it.copy(message = newText, fileId = newFileId) else it }
             }
         }
     }

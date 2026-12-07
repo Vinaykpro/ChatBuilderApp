@@ -596,6 +596,8 @@ private fun PremiumFeaturesCard(onPrimaryColor: Color) {
 
     val features = listOf(
         "No Ads" to "Enjoy a clean, uninterrupted experience",
+        "Full Chat Backups" to "Instant backups to google drive",
+        "Edit Media Messages " to "Allows editing messages along with custom media addition/replacement/deletion",
         "Unlimited Free Imports" to "Import all your chat backups without any hidden limits",
         "Unlimited Free Exports with Media" to "Save and export your entire chat history including all media files",
         "Full Media Support" to "Photos, videos, documents, voice notes and more",

@@ -27,6 +27,12 @@ interface FileDao {
     @Query("DELETE FROM files WHERE chatid IN (:chatIds)")
     suspend fun deleteFilesBulk(chatIds: Collection<Int>)
 
+    @Query("SELECT * FROM files WHERE fileid = :fileId LIMIT 1")
+    suspend fun getFileById(fileId: Int): FileEntity?
+
+    @Query("DELETE FROM files WHERE fileid = :fileId")
+    suspend fun deleteFileById(fileId: Int)
+
     @Query("SELECT * FROM files")
     fun getAllFiles(): Flow<List<FileEntity>>
 }

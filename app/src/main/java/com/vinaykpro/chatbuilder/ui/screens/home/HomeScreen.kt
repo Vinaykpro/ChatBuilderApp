@@ -108,8 +108,9 @@ import com.vinaykpro.chatbuilder.ui.components.ClearChatWidget
 import com.vinaykpro.chatbuilder.ui.components.FloatingMenu
 import com.vinaykpro.chatbuilder.ui.components.ImportChatWidget
 import com.vinaykpro.chatbuilder.ui.components.SettingsItem
-import com.vinaykpro.chatbuilder.ui.navigation.Routes
 import com.vinaykpro.chatbuilder.ui.components.ThemeItem
+import com.vinaykpro.chatbuilder.ui.components.WhatsNewWidget
+import com.vinaykpro.chatbuilder.ui.navigation.Routes
 import com.vinaykpro.chatbuilder.ui.theme.DarkColorScheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -670,6 +671,14 @@ fun HomeScreen(
                                         navController.navigate(Routes.StarredMessages)
                                     }
                                 )
+                                SettingsItem(
+                                    icon = painterResource(R.drawable.ic_export),
+                                    name = "Backup & Restore Chats",
+                                    context = "Backup and restore chats via Google Drive",
+                                    onClick = {
+                                        navController.navigate(Routes.BackupChats)
+                                    }
+                                )
                             }
                         }
                     }
@@ -1054,6 +1063,12 @@ fun HomeScreen(
                                         context = "See all the starred messages",
                                         isForceDark = true
                                     )
+                                    SettingsItem(
+                                        icon = painterResource(R.drawable.ic_export),
+                                        name = "Backup & Restore Chats",
+                                        context = "Backup and restore chats via Google Drive",
+                                        isForceDark = true
+                                    )
                                 }
                             }
                         }
@@ -1169,6 +1184,20 @@ fun HomeScreen(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
                     onClick = {})
+        )
+    }
+
+    val WHATS_NEW_VERSION = 1
+    var whatsNewVisible by remember {
+        mutableStateOf(prefs.getInt("whats_new_version", 0) < WHATS_NEW_VERSION)
+    }
+
+    if (whatsNewVisible) {
+        WhatsNewWidget(
+            onDismiss = {
+                whatsNewVisible = false
+                prefs.edit { putInt("whats_new_version", WHATS_NEW_VERSION) }
+            }
         )
     }
 
