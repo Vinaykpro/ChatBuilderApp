@@ -20,3 +20,38 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 -dontwarn javax.annotation.Nullable
+
+# Google API Client & Google Drive API ProGuard Rules to prevent InstantiationException
+-keepattributes Signature,RuntimeVisibleAnnotations,AnnotationDefault
+-keepclassmembers class * extends com.google.api.client.util.GenericData {
+    <fields>;
+    <methods>;
+}
+-keepclassmembers class * {
+    @com.google.api.client.util.Key <fields>;
+    @com.google.api.client.util.Key <methods>;
+}
+-keep class com.google.api.client.** { *; }
+-keep class com.google.apis.** { *; }
+-keep class com.google.api.services.drive.** { *; }
+-keep class com.google.api.client.googleapis.** { *; }
+-keep class com.google.api.client.http.** { *; }
+-keep class com.google.api.client.json.** { *; }
+-keep class com.google.api.client.extensions.android.** { *; }
+-keep class com.google.api.client.util.** { *; }
+
+-keepclassmembers class * extends com.google.api.client.util.GenericData {
+    <init>(...);
+    <fields>;
+    <methods>;
+}
+
+# Gson & JSON Factory
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keep class com.google.api.client.json.gson.** { *; }
+-keep class com.google.gson.** { *; }
+
+-dontwarn com.google.api.client.util.escape.**
+-dontwarn com.google.api.client.util.pem.**
+-dontwarn org.apache.http.**
+-dontwarn com.google.api.services.drive.**

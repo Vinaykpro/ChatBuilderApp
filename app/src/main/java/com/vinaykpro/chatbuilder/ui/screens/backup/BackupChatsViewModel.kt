@@ -54,6 +54,8 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Collections
 import java.util.Date
@@ -251,6 +253,7 @@ class BackupChatsViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun backupAllChatsToDrive(context: Context, isPremium: Boolean) {
+        incrementFreeBackupCount()
         val account = GoogleSignIn.getLastSignedInAccount(context)
         if (account == null) {
             Toast.makeText(context, "Please sign in to Google first", Toast.LENGTH_SHORT).show()
@@ -426,6 +429,7 @@ class BackupChatsViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun restoreAllChatsFromDrive(context: Context) {
+        incrementFreeRestoreCount()
         val account = GoogleSignIn.getLastSignedInAccount(context)
         if (account == null) {
             Toast.makeText(context, "Please sign in to Google first", Toast.LENGTH_SHORT).show()
@@ -621,5 +625,49 @@ class BackupChatsViewModel(application: Application) : AndroidViewModel(applicat
             fis.copyTo(zos)
             zos.closeEntry()
         }
+    }
+
+    fun incrementFreeBackupCount() {
+        Thread {
+            try {
+                val url = URL(
+                    "https://abacus.jasoncameron.dev/hit/" +
+                            "com.vinaykpro.chatbuilder/freebackup"
+                )
+
+                val connection = url.openConnection() as HttpURLConnection
+                connection.requestMethod = "GET"
+                connection.connectTimeout = 5000
+                connection.readTimeout = 5000
+
+                connection.inputStream.close()
+                connection.disconnect()
+
+            } catch (e: Exception) {
+                Log.e("Abacus", "Failed to increment backup count", e)
+            }
+        }.start()
+    }
+
+    fun incrementFreeRestoreCount() {
+        Thread {
+            try {
+                val url = URL(
+                    "https://abacus.jasoncameron.dev/hit/" +
+                            "com.vinaykpro.chatbuilder/freerestore"
+                )
+
+                val connection = url.openConnection() as HttpURLConnection
+                connection.requestMethod = "GET"
+                connection.connectTimeout = 5000
+                connection.readTimeout = 5000
+
+                connection.inputStream.close()
+                connection.disconnect()
+
+            } catch (e: Exception) {
+                Log.e("Abacus", "Failed to increment restore count", e)
+            }
+        }.start()
     }
 }
